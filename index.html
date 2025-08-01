@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>To-Do Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: url('images/todooo.jpg') no-repeat center center fixed;
+      background-size: cover;
+      height: 100vh;
+      font-family: 'Segoe UI', sans-serif;
+      color: white;
+    }
+    ::placeholder{
+        color: white !important;
+    }
+
+    .glass-container {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(31, 38, 135, 0.3);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 30px;
+      margin-top: 40px;
+    }
+
+    .form-select,
+    .form-control,
+    .btn {
+      background: transparent !important;
+      border: 1px solid white !important;
+      color: white !important;
+    }
+
+    .form-control:focus,
+    .form-select:focus,
+    .btn:focus {
+      box-shadow: 0 0 0 0.2rem rgba(255,255,255,0.3);
+    }
+    .form-select option{
+        background-color: black;
+    
+        color: white;
+    }
+   
+    .todo-item {
+      padding: 10px;
+      border-radius: 10px;
+      background-color: rgba(195, 109, 185, 0.1);
+      margin-bottom: 10px;
+    }
+
+    .completed {
+      text-decoration: line-through;
+      opacity: 0.6;
+    }
+
+    .category-badge {
+      font-size: 12px;
+      background-color: rgba(255, 255, 255, 0.2);
+      border-radius: 5px;
+      padding: 2px 6px;
+      float: right;
+    }
+
+    #categoryButtons .active {
+      background-color: rgba(255, 255, 255, 0.2);
+      font-weight: bold;
+      border-color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="glass-container mx-auto" style="max-width: 750px;">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Welcome, <span id="userName"></span> 👋</h2>
+        <button class="btn btn-outline-light btn-sm" onclick="logout()">Logout</button>
+      </div>
+
+      <!-- Add Task Form -->
+      <form id="taskForm" class="row g-2 mb-4">
+        <div class="col-md-6">
+          <input type="text" class="form-control " id="newTask" placeholder="Enter task..." required>
+        </div>
+        <div class="col-md-4">
+          <select id="taskCategory" class="form-select" required>
+            <option value="">Select category</option>
+            <option>Personal</option>
+            <option>Work</option>
+            <option>Shopping</option>
+            <option>Today</option>
+            <option>Planned</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-outline-light w-100">Add</button>
+        </div>
+      </form>
+
+      <!-- Category Buttons -->
+      <div class="mb-3 d-flex flex-wrap gap-2" id="categoryButtons">
+        <button class="btn btn-outline-light btn-sm active" onclick="filterByCategory('All', this)">📂 All</button>
+        <button class="btn btn-outline-light btn-sm" onclick="filterByCategory('Personal', this)">🧍 Personal</button>
+        <button class="btn btn-outline-light btn-sm" onclick="filterByCategory('Work', this)">💼 Work</button>
+        <button class="btn btn-outline-light btn-sm" onclick="filterByCategory('Shopping', this)">🛍 Shopping</button>
+        <button class="btn btn-outline-light btn-sm" onclick="filterByCategory('Today', this)">📅 Today</button>
+        <button class="btn btn-outline-light btn-sm" onclick="filterByCategory('Planned', this)">📋 Planned</button>
+      </div>
+
+      <!-- Filter by status -->
+      <div class="mb-3">
+        <select id="filterSelect" class="form-select">
+          <option value="all">All Tasks</option>
+          <option value="completed">Completed</option>
+          <option value="pending">Not Completed</option>
+        </select>
+      </div>
+
+      <!-- To-Do List -->
+      <div id="todoList"></div>
+    </div>
+  </div>
+
+  <script>
+    const currentUser = localStorage.getItem("currentUser");
+    if (!currentUser) window.location.href = "login.html";
+    document.getElementById("userName").textContent = currentUser;
+
+    let apiTodos = [];
+    let userTodos = JSON.parse(localStorage.getItem("userTodos") || "[]");
+
+    function fetchTodos() {
+      fetch("https://jsonplaceholder.typicode.com/todos?_limit=10")
+        .then(res => res.json())
+        .then(data => {
+          apiTodos = data.map(todo => ({
+            title: todo.title,
+            completed: todo.completed,
+            category: "API Task"
+          }));
+          renderTodos("all");
+        });
+    }
+
+    function renderTodos(filter) {
+      const list = document.getElementById("todoList");
+      list.innerHTML = "";
+      const allTodos = [...userTodos, ...apiTodos];
+
+      const filtered = allTodos.filter(todo => {
+        if (filter === "completed") return todo.completed;
+        if (filter === "pending") return !todo.completed;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = "<p>No tasks found.</p>";
+        return;
+      }
+
+      filtered.forEach((todo) => {
+        const div = document.createElement("div");
+        div.className = "todo-item d-flex justify-content-between align-items-center" +
+                        (todo.completed ? " completed" : "");
+        div.innerHTML = `
+          <span>${todo.title}</span>
+          <span class="category-badge">${todo.category}</span>
+        `;
+        if (todo.category !== "API Task") {
+          div.style.cursor = "pointer";
+          div.addEventListener("click", () => {
+            const realIndex = userTodos.findIndex(t => t.title === todo.title && t.category === todo.category);
+            if (realIndex !== -1) {
+              userTodos[realIndex].completed = !userTodos[realIndex].completed;
+              localStorage.setItem("userTodos", JSON.stringify(userTodos));
+              renderTodos(document.getElementById("filterSelect").value);
+            }
+          });
+        }
+        list.appendChild(div);
+      });
+    }
+
+    function filterByCategory(category, buttonElement) {
+      const allButtons = document.querySelectorAll("#categoryButtons button");
+      allButtons.forEach(btn => btn.classList.remove("active"));
+      if (buttonElement) buttonElement.classList.add("active");
+
+      const allTodos = [...userTodos, ...apiTodos];
+      let filtered = allTodos;
+
+      if (category !== "All") {
+        filtered = allTodos.filter(todo => todo.category === category);
+      }
+
+      const list = document.getElementById("todoList");
+      list.innerHTML = "";
+
+      if (filtered.length === 0) {
+        list.innerHTML = "<p>No tasks in this category.</p>";
+        return;
+      }
+
+      filtered.forEach(todo => {
+        const div = document.createElement("div");
+        div.className = "todo-item d-flex justify-content-between align-items-center" +
+                        (todo.completed ? " completed" : "");
+        div.innerHTML = `
+          <span>${todo.title}</span>
+          <span class="category-badge">${todo.category}</span>
+        `;
+        if (todo.category !== "API Task") {
+          div.style.cursor = "pointer";
+          div.addEventListener("click", () => {
+            const realIndex = userTodos.findIndex(t => t.title === todo.title && t.category === todo.category);
+            if (realIndex !== -1) {
+              userTodos[realIndex].completed = !userTodos[realIndex].completed;
+              localStorage.setItem("userTodos", JSON.stringify(userTodos));
+              filterByCategory(category, buttonElement);
+            }
+          });
+        }
+        list.appendChild(div);
+      });
+    }
+
+    document.getElementById("filterSelect").addEventListener("change", function () {
+      renderTodos(this.value);
+    });
+
+    document.getElementById("taskForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const title = document.getElementById("newTask").value.trim();
+      const category = document.getElementById("taskCategory").value;
+
+      if (title && category) {
+        const newTodo = { title, category, completed: false };
+        userTodos.push(newTodo);
+        localStorage.setItem("userTodos", JSON.stringify(userTodos));
+        renderTodos(document.getElementById("filterSelect").value);
+        this.reset();
+      }
+    });
+
+    function logout() {
+      localStorage.removeItem("currentUser");
+      window.location.href = "login.html";
+    }
+
+    fetchTodos();
+  </script>
+</body>
+</html>

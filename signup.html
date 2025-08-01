@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Signup - Glass UI</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: url('images/pexels-simon73-1323550\ \(1\).jpg') no-repeat center center fixed;
+      background-size: cover;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 30px;
+      max-width: 400px;
+      width: 100%;
+      color: white;
+    }
+
+    .form-control {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: white;
+    }
+
+    .form-control::placeholder {
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    
+
+    .btn:hover {
+      background-color: #d4a359;
+    }
+
+    a {
+      color: #010009;
+    }
+
+    h3 {
+      text-align: center;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="glass-card">
+    <h3 class="mb-4">Sign Up</h3>
+    <form id="signupForm">
+      <div class="mb-3">
+        <label>Username</label>
+        <input type="text" class="form-control" id="signupUsername" placeholder="Enter username" required>
+      </div>
+      <div class="mb-3">
+        <label>Password</label>
+        <input type="password" class="form-control" id="signupPassword" placeholder="Enter password" required>
+      </div>
+      <button type="submit" class="btn btn-outline-light w-100">Sign Up</button>
+      <p class="mt-3 text-center">Already have an account? <a href="login.html">Login</a></p>
+    </form>
+  </div>
+
+  <script>
+    document.getElementById("signupForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const username = document.getElementById("signupUsername").value;
+      const password = document.getElementById("signupPassword").value;
+
+      let users = JSON.parse(localStorage.getItem("users")) || [];
+      if (users.find(user => user.username === username)) {
+        alert("Username already exists!");
+        return;
+      }
+
+      users.push({ username, password });
+      localStorage.setItem("users", JSON.stringify(users));
+      alert("Signup successful!");
+      window.location.href = "login.html";
+    });
+  </script>
+</body>
+</html>
